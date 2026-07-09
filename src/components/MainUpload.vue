@@ -29,6 +29,7 @@ const updatePastePassword = ref('')
 
 const fileName = ref('')
 const fileData = ref<string | Blob>('')
+const historyRefreshKey = ref(0)
 
 function readFileAsText(file: File) {
   fileName.value = file.name
@@ -117,6 +118,7 @@ async function handleUpload() {
         language: res.data!.highlightLanguage,
       }
       historyMgmt.add(res.data!, password.value || '')
+      historyRefreshKey.value++
       window.ztools.copyText(res.data!.url)
     } else {
       error.value = res.error || 'Upload failed'
@@ -259,7 +261,7 @@ function goToSettings() {
 
     <!-- History -->
     <section class="pb-history">
-      <HistoryPanel @paste-for-update="handleUpdateFromHistory" />
+      <HistoryPanel :refresh-key="historyRefreshKey" @paste-for-update="handleUpdateFromHistory" />
     </section>
 
   </div>

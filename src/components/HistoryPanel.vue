@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, watch } from 'vue'
 import type { HistoryEntry } from '../types'
 import { useHistory } from '../composables/useHistory'
 import { useUpload } from '../composables/useUpload'
+
+const props = defineProps<{
+  refreshKey?: number
+}>()
 
 const emit = defineEmits<{
   pasteForUpdate: [entry: HistoryEntry]
@@ -13,13 +17,11 @@ const { deletePaste } = useUpload()
 const history = ref<HistoryEntry[]>([])
 const deleting = ref<string | null>(null)
 
-onMounted(() => {
-  loadHistory()
-})
-
 function loadHistory() {
   history.value = list()
 }
+
+watch(() => props.refreshKey, loadHistory, { immediate: true })
 
 function confirmAndDelete(entry: HistoryEntry) {
   if (!confirm(`Delete paste "${entry.name}"? This cannot be undone.`)) return
