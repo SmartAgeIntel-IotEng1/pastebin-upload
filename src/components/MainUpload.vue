@@ -138,8 +138,12 @@ function handleUpdateFromHistory(entry: HistoryEntry) {
   result.value = null
 }
 
+const emit = defineEmits<{
+  navigate: [route: string]
+}>()
+
 function goToSettings() {
-  window.ztools.outPlugin()
+  emit('navigate', 'settings')
 }
 </script>
 

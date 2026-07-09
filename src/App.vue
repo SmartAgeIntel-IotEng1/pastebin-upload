@@ -30,7 +30,7 @@ onMounted(() => {
 <template>
   <SettingsPanel v-if="route === 'settings'" />
   <QuickUpload v-else-if="route.startsWith('quick-upload')" :enter-action="enterAction" />
-  <MainUpload v-else-if="route === 'main'" />
+  <MainUpload v-else-if="route === 'main'" @navigate="route = $event" />
   <div v-else-if="!route" class="empty-state">
     <p>Open ZTools and type a command:</p>
     <code>pb</code> <code>pb-settings</code>
