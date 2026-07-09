@@ -70,10 +70,15 @@ function handleClose() {
       </div>
     </div>
 
-    <!-- PIN (big, when present) -->
-    <div v-if="pin" class="rd-pin-row">
-      <span class="rd-pin-label">PIN</span>
-      <span class="rd-pin-value">{{ pin }}</span>
+    <!-- PIN + QR row -->
+    <div v-if="pin || qrDataUrl" class="rd-pinqr-row">
+      <div v-if="pin" class="rd-pin-box">
+        <span class="rd-pin-label">PIN</span>
+        <span class="rd-pin-value">{{ pin }}</span>
+      </div>
+      <div v-if="qrDataUrl" class="rd-qr">
+        <img :src="qrDataUrl" alt="QR" />
+      </div>
     </div>
 
     <!-- URL -->
@@ -94,31 +99,25 @@ function handleClose() {
     </div>
 
     <!-- Manage URL -->
-    <div v-if="manageUrl" class="rd-manage-row">
-      <div class="rd-url-box rd-url-box-sm">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-        <span class="rd-url-text rd-url-text-sm">{{ manageUrl }}</span>
+    <div v-if="manageUrl" class="rd-url-row">
+      <div class="rd-url-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        <span class="rd-url-text">{{ manageUrl }}</span>
       </div>
-      <button class="rd-btn rd-btn-ghost rd-btn-xs" :class="{ copied: manageCopied }" @click="copyManageUrl" :title="manageCopied ? 'Copied!' : 'Copy manage URL'">
-        <svg v-if="!manageCopied" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      <button class="rd-btn rd-btn-ghost" :class="{ copied: manageCopied }" @click="copyManageUrl" :title="manageCopied ? 'Copied!' : 'Copy manage URL'">
+        <svg v-if="!manageCopied" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
         <span v-else class="rd-copied-icon">✓</span>
       </button>
     </div>
 
-    <!-- Meta chips + QR -->
-    <div class="rd-body">
-      <div class="rd-meta">
-        <span v-if="expirationText" class="rd-chip rd-chip-muted">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          {{ expirationText }}
-        </span>
-        <span v-if="filename" class="rd-chip rd-chip-muted">{{ filename }}</span>
-        <span v-if="language" class="rd-chip rd-chip-muted">{{ language }}</span>
-      </div>
-
-      <div v-if="qrDataUrl" class="rd-qr">
-        <img :src="qrDataUrl" alt="QR" />
-      </div>
+    <!-- Meta chips -->
+    <div class="rd-meta">
+      <span v-if="expirationText" class="rd-chip">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        {{ expirationText }}
+      </span>
+      <span v-if="filename" class="rd-chip">{{ filename }}</span>
+      <span v-if="language" class="rd-chip">{{ language }}</span>
     </div>
 
     <!-- Actions -->
@@ -151,10 +150,11 @@ function handleClose() {
   font-size: 13px;
   font-weight: 600;
 }
-.rd-pin-row {
+.rd-pin-box {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
   padding: 8px 12px;
   border-radius: 10px;
   background: var(--bg-secondary);
@@ -212,33 +212,28 @@ function handleClose() {
   flex-shrink: 0;
 }
 
-/* ── Manage row ── */
-.rd-manage-row {
+/* ── PIN + QR row ── */
+.rd-pinqr-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
 }
-.rd-url-box-sm {
-  padding: 5px 8px;
+.rd-qr {
+  flex-shrink: 0;
+}
+.rd-qr img {
+  width: 72px;
+  height: 72px;
   border-radius: 8px;
-}
-.rd-url-text-sm {
-  font-size: 11px;
-  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  display: block;
 }
 
-/* ── Body: meta + QR ── */
-.rd-body {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-}
+/* ── Meta chips ── */
 .rd-meta {
-  flex: 1;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  min-width: 0;
 }
 .rd-chip {
   display: inline-flex;
@@ -253,18 +248,6 @@ function handleClose() {
 }
 .rd-chip svg {
   color: var(--text-muted);
-}
-
-/* ── QR ── */
-.rd-qr {
-  flex-shrink: 0;
-}
-.rd-qr img {
-  width: 96px;
-  height: 96px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  display: block;
 }
 
 /* ── Buttons ── */
@@ -291,9 +274,6 @@ function handleClose() {
   background: color-mix(in srgb, var(--success) 12%, transparent);
   border-color: var(--success);
   color: var(--success);
-}
-.rd-btn-xs {
-  padding: 4px;
 }
 .rd-btn-sm {
   padding: 3px 10px;
