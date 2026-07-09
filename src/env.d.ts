@@ -7,11 +7,17 @@ declare module '*.vue' {
   export default component
 }
 
-// Preload services 类型声明（对应 public/preload/services.js）
+interface FileInfo {
+  name: string
+  size: number
+  mtimeMs: number
+  ext: string
+}
+
 interface Services {
   readFile: (file: string) => string
-  writeTextFile: (text: string) => string
-  writeImageFile: (base64Url: string) => string | undefined
+  readFileAsBase64: (filePath: string) => string
+  getFileInfo: (filePath: string) => FileInfo
 }
 
 declare global {

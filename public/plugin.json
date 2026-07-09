@@ -13,39 +13,34 @@
   },
   "features": [
     {
-      "code": "hello",
-      "explain": "这是插件应用的第一个功能",
+      "code": "main",
+      "explain": "Open Pastebin upload interface",
       "icon": "logo.png",
-      "cmds": ["你好", "hello"]
+      "cmds": ["pb", "pastebin", "paste", "upload"]
     },
     {
-      "code": "read",
-      "explain": "功能指令+匹配指令示例，使用 node.js 能力读文件",
+      "code": "settings",
+      "explain": "Configure Pastebin server and defaults",
       "icon": "logo.png",
+      "cmds": ["pb-settings", "pastebin-config", "pb-config"]
+    },
+    {
+      "code": "quick-upload",
+      "explain": "Quick upload clipboard content to Pastebin",
+      "icon": "logo.png",
+      "mainHide": false,
       "cmds": [
-        "读文件",
-        {
-          "type": "files",
-          "fileType": "file",
-          "maxLength": 1,
-          "label": "读文件"
-        }
+        { "type": "over", "label": "Upload to Pastebin" },
+        { "type": "img", "label": "Upload Image to Pastebin" }
       ]
     },
     {
-      "code": "write",
-      "explain": "匹配指令示例，使用 node.js 能力写文件",
+      "code": "quick-upload-file",
+      "explain": "Upload a file to Pastebin",
       "icon": "logo.png",
-      "mainHide": true,
+      "mainHide": false,
       "cmds": [
-        {
-          "type": "over",
-          "label": "保存为文件"
-        },
-        {
-          "type": "img",
-          "label": "保存为文件"
-        }
+        { "type": "files", "fileType": "file", "maxLength": 1, "label": "Upload File to Pastebin" }
       ]
     }
   ]

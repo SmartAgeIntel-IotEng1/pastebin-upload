@@ -8,9 +8,11 @@
     "build": "vue-tsc && vite build"
   },
   "dependencies": {
+    "qrcode": "^1.5.4",
     "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^5.2.1",
     "@ztools-center/ztools-api-types": "^1.0.1",
     "typescript": "^5.3.0",
