@@ -16,6 +16,7 @@ const { list, remove } = useHistory()
 const { deletePaste } = useUpload()
 const history = ref<HistoryEntry[]>([])
 const deleting = ref<string | null>(null)
+const confirmDelete = ref<HistoryEntry | null>(null)
 
 function loadHistory() {
   history.value = list()
@@ -23,15 +24,23 @@ function loadHistory() {
 
 watch(() => props.refreshKey, loadHistory, { immediate: true })
 
-function confirmAndDelete(entry: HistoryEntry) {
-  if (!confirm(`Delete paste "${entry.name}"? This cannot be undone.`)) return
+function requestDelete(entry: HistoryEntry) {
+  confirmDelete.value = entry
+}
+
+function cancelDelete() {
+  confirmDelete.value = null
+}
+
+function confirmAndDelete() {
+  const entry = confirmDelete.value
+  if (!entry) return
+  confirmDelete.value = null
   deleting.value = entry.name
   deletePaste(entry.name, entry.password).then(result => {
     if (result.success) {
       remove(entry.name, entry.manageUrl)
       loadHistory()
-    } else {
-      alert(result.error || 'Delete failed')
     }
   }).finally(() => {
     deleting.value = null
@@ -101,7 +110,15 @@ function isExpired(expireAt: string): boolean {
           <button v-if="!isExpired(entry.expireAt)" class="hb" title="Update paste" @click="handleUpdate(entry)">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </button>
-          <button class="hb hb-danger" title="Delete" :disabled="deleting === entry.name" @click="confirmAndDelete(entry)">
+          <template v-if="confirmDelete?.name === entry.name && confirmDelete?.manageUrl === entry.manageUrl">
+            <button class="hb hb-confirm" title="Confirm delete" @click="confirmAndDelete()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </button>
+            <button class="hb" title="Cancel" @click="cancelDelete()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </template>
+          <button v-else class="hb hb-danger" title="Delete" :disabled="deleting === entry.name" @click="requestDelete(entry)">
             <svg v-if="deleting !== entry.name" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
             <span v-else class="hb-spinner"></span>
           </button>
@@ -203,6 +220,13 @@ function isExpired(expireAt: string): boolean {
   border-color: var(--danger);
   color: var(--danger);
   background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.hb-confirm {
+  border-color: var(--success);
+  color: var(--success);
+}
+.hb-confirm:hover {
+  background: color-mix(in srgb, var(--success) 10%, transparent);
 }
 .hb:disabled {
   opacity: 0.4;
