@@ -173,7 +173,7 @@ function goBack() {
         <div class="field-row field-checkboxes">
           <label class="toggle-label">
             <input :checked="preset.private" @change="updatePreset(i, 'private', ($event.target as HTMLInputElement).checked)" type="checkbox" />
-            <span>Private</span>
+            <span>Long name</span>
           </label>
           <label class="toggle-label">
             <input :checked="preset.pinAuto" @change="updatePreset(i, 'pinAuto', ($event.target as HTMLInputElement).checked)" type="checkbox" />
