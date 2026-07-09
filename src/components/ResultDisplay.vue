@@ -16,8 +16,8 @@ const emit = defineEmits<{
 }>()
 
 const copied = ref(false)
-const qrDataUrl = ref('')
 const manageCopied = ref(false)
+const qrDataUrl = ref('')
 
 const expirationText = computed(() => {
   if (!props.expirationSeconds) return ''
@@ -28,27 +28,14 @@ const expirationText = computed(() => {
   return `${Math.round(s / 86400)}d`
 })
 
-onMounted(async () => {
-  if (props.url) {
-    try {
-      qrDataUrl.value = await QRCode.toDataURL(props.url, {
-        width: 140,
-        margin: 2,
-        color: { dark: '#000', light: '#0000' },
-      })
-    } catch { /* QR generation failed silently */ }
-  }
-})
+async function generateQr(url: string) {
+  try {
+    qrDataUrl.value = await QRCode.toDataURL(url, { width: 140, margin: 1, color: { dark: '#000', light: '#0000' } })
+  } catch { /* */ }
+}
 
-watch(() => props.url, async (url) => {
-  if (url) {
-    try {
-      qrDataUrl.value = await QRCode.toDataURL(url, { width: 140, margin: 2, color: { dark: '#000', light: '#0000' } })
-    } catch { /* */ }
-    copied.value = false
-    manageCopied.value = false
-  }
-})
+onMounted(() => { if (props.url) generateQr(props.url) })
+watch(() => props.url, (url) => { if (url) { generateQr(url); copied.value = false; manageCopied.value = false } })
 
 function copyUrl() {
   window.ztools.copyText(props.url)
@@ -74,139 +61,234 @@ function handleClose() {
 </script>
 
 <template>
-  <div class="result-display">
-    <div class="result-header">
-      <span class="tag tag-success">✓ Uploaded</span>
+  <div class="rd">
+    <!-- Header -->
+    <div class="rd-header">
+      <div class="rd-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Uploaded
+      </div>
+      <span v-if="pin" class="rd-pin-badge">PIN {{ pin }}</span>
     </div>
 
-    <div class="result-body">
-      <div class="result-info">
-        <div class="url-row">
-          <span class="url-text" :title="url">{{ url }}</span>
-          <button class="btn btn-icon" :class="{ copied }" @click="copyUrl" :title="copied ? 'Copied!' : 'Copy URL'">
-            {{ copied ? '✓' : '📋' }}
-          </button>
-          <button class="btn btn-icon" @click="openUrl" title="Open in browser">🌐</button>
-        </div>
-
-        <div v-if="manageUrl" class="url-row url-row-manage">
-          <span class="url-text url-text-sm" :title="manageUrl">Manage: {{ manageUrl }}</span>
-          <button class="btn btn-icon" :class="{ copied: manageCopied }" @click="copyManageUrl">
-            {{ manageCopied ? '✓' : '📋' }}
-          </button>
-        </div>
-
-        <div class="meta-row">
-          <span v-if="expirationText" class="meta-item">Expires: {{ expirationText }}</span>
-          <span v-if="pin" class="meta-item">PIN: {{ pin }}</span>
-          <span v-if="filename" class="meta-item">{{ filename }}</span>
-          <span v-if="language" class="meta-item">{{ language }}</span>
-        </div>
+    <!-- URL -->
+    <div class="rd-url-row">
+      <div class="rd-url-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+        <span class="rd-url-text">{{ url }}</span>
       </div>
-
-      <div v-if="qrDataUrl" class="qr-section">
-        <img :src="qrDataUrl" alt="QR Code" class="qr-img" />
+      <div class="rd-url-actions">
+        <button class="rd-btn rd-btn-ghost" :class="{ copied }" @click="copyUrl" :title="copied ? 'Copied!' : 'Copy'">
+          <svg v-if="!copied" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          <span v-else class="rd-copied-icon">✓</span>
+        </button>
+        <button class="rd-btn rd-btn-ghost" @click="openUrl" title="Open">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </button>
       </div>
     </div>
 
-    <div class="result-actions">
-      <button class="btn btn-ghost" @click="handleClose">✕ Close</button>
+    <!-- Manage URL -->
+    <div v-if="manageUrl" class="rd-manage-row">
+      <div class="rd-url-box rd-url-box-sm">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        <span class="rd-url-text rd-url-text-sm">{{ manageUrl }}</span>
+      </div>
+      <button class="rd-btn rd-btn-ghost rd-btn-xs" :class="{ copied: manageCopied }" @click="copyManageUrl" :title="manageCopied ? 'Copied!' : 'Copy manage URL'">
+        <svg v-if="!manageCopied" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        <span v-else class="rd-copied-icon">✓</span>
+      </button>
+    </div>
+
+    <!-- Meta chips + QR -->
+    <div class="rd-body">
+      <div class="rd-meta">
+        <span v-if="expirationText" class="rd-chip rd-chip-muted">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          {{ expirationText }}
+        </span>
+        <span v-if="filename" class="rd-chip rd-chip-muted">{{ filename }}</span>
+        <span v-if="language" class="rd-chip rd-chip-muted">{{ language }}</span>
+      </div>
+
+      <div v-if="qrDataUrl" class="rd-qr">
+        <img :src="qrDataUrl" alt="QR" />
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="rd-footer">
+      <button class="rd-btn rd-btn-ghost rd-btn-sm" @click="handleClose">Close</button>
     </div>
   </div>
 </template>
 
 <style scoped>
-.result-display {
-  padding: 12px 16px;
-}
-.result-header {
-  margin-bottom: 12px;
-}
-.tag {
-  font-size: 12px;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-.tag-success { background: #16a34a20; color: #16a34a; }
-.result-body {
+/* ── Container ── */
+.rd {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 10px;
 }
-.result-info {
-  flex: 1;
-  min-width: 0;
+
+/* ── Header ── */
+.rd-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-.url-row {
+.rd-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--success);
+}
+.rd-pin-badge {
+  font-size: 11px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  letter-spacing: 0.3px;
+}
+
+/* ── URL row ── */
+.rd-url-row {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 6px;
 }
-.url-row-manage {
-  opacity: 0.7;
-  font-size: 12px;
+.rd-url-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  min-width: 0;
 }
-.url-text {
+.rd-url-box svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.rd-url-text {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
-  font-family: monospace;
+  font-family: var(--font-mono);
   color: var(--text-primary);
 }
-.url-text-sm {
-  font-size: 11px;
-}
-.btn-icon {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  padding: 2px 6px;
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-  color: var(--text-primary);
+.rd-url-actions {
+  display: flex;
+  gap: 4px;
   flex-shrink: 0;
 }
-.btn-icon.copied {
-  background: #16a34a20;
-  border-color: #16a34a;
-  color: #16a34a;
-}
-.meta-row {
+
+/* ── Manage row ── */
+.rd-manage-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  align-items: center;
+  gap: 6px;
 }
-.meta-item {
+.rd-url-box-sm {
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.rd-url-text-sm {
   font-size: 11px;
   color: var(--text-muted);
-  background: var(--bg-secondary);
-  padding: 1px 6px;
-  border-radius: 3px;
 }
-.qr-section {
+
+/* ── Body: meta + QR ── */
+.rd-body {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.rd-meta {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.rd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+.rd-chip svg {
+  color: var(--text-muted);
+}
+
+/* ── QR ── */
+.rd-qr {
   flex-shrink: 0;
 }
-.qr-img {
-  width: 80px;
-  height: 80px;
-  border-radius: 4px;
+.rd-qr img {
+  width: 64px;
+  height: 64px;
+  border-radius: 6px;
   border: 1px solid var(--border-color);
+  display: block;
 }
-.btn-ghost {
-  background: transparent;
+
+/* ── Buttons ── */
+.rd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
-  color: var(--text-secondary);
   cursor: pointer;
-  font-size: 13px;
-  padding: 4px 8px;
+  border-radius: 8px;
+  transition: all 0.15s;
+  color: var(--text-secondary);
 }
-.result-actions {
-  margin-top: 8px;
-  text-align: right;
+.rd-btn-ghost {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  padding: 6px;
+}
+.rd-btn-ghost:hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+.rd-btn-ghost.copied {
+  background: color-mix(in srgb, var(--success) 12%, transparent);
+  border-color: var(--success);
+  color: var(--success);
+}
+.rd-btn-xs {
+  padding: 4px;
+}
+.rd-btn-sm {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.rd-copied-icon {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+/* ── Footer ── */
+.rd-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 </style>
