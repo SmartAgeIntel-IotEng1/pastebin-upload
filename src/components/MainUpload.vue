@@ -104,7 +104,7 @@ async function handleUpload() {
         language: res.data.highlightLanguage,
       }
     } else {
-      error.value = res.error
+      error.value = res.error || 'Upload failed'
     }
   } else {
     // Create new paste
@@ -122,7 +122,7 @@ async function handleUpload() {
       historyMgmt.add(res.data, password.value || '')
       window.ztools.copyText(res.data.url)
     } else {
-      error.value = res.error
+      error.value = res.error || 'Upload failed'
     }
   }
 

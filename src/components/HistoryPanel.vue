@@ -29,7 +29,7 @@ function confirmAndDelete(entry: HistoryEntry) {
       remove(entry.name, entry.manageUrl)
       loadHistory()
     } else {
-      alert(result.error)
+      alert(result.error || 'Delete failed')
     }
   }).finally(() => {
     deleting.value = null

@@ -113,9 +113,9 @@ async function doUpload() {
       window.ztools.outPlugin()
     }, 15000)
   } else {
-    errorMsg.value = uploadResult.error
+    errorMsg.value = uploadResult.error || 'Upload failed'
     state.value = 'error'
-    window.ztools.showNotification(`Upload failed: ${uploadResult.error}`)
+    window.ztools.showNotification(`Upload failed: ${uploadResult.error || 'Unknown error'}`)
   }
 }
 

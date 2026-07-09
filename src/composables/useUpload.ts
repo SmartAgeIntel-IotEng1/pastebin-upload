@@ -3,9 +3,9 @@ import { useSettings } from './useSettings'
 
 function buildFormData(opts: UploadOptions): FormData {
   const fd = new FormData()
-  if (opts.content instanceof Blob || opts.content instanceof File) {
+  if (opts.content instanceof Blob) {
     fd.append('c', opts.content, opts.filename || 'paste')
-  } else {
+  } else if (opts.content) {
     fd.append('c', opts.content)
   }
   if (opts.expiration) fd.append('e', opts.expiration)
@@ -94,7 +94,7 @@ export function useUpload() {
     }
   }
 
-  async function deletePaste(name: string, password: string): Promise<{ success: true } | { success: false; error: string }> {
+  async function deletePaste(name: string, password: string): Promise<UploadResult> {
     const url = `${baseUrl()}/${name}:${encodeURIComponent(password)}`
 
     const headers: Record<string, string> = {}

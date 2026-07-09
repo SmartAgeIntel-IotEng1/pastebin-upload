@@ -72,7 +72,7 @@ export interface HistoryEntry {
 export const HISTORY_MAX = 100
 
 export interface UploadOptions {
-  content: string | Blob
+  content?: string | Blob
   filename?: string
   expiration?: string
   password?: string
@@ -83,6 +83,8 @@ export interface UploadOptions {
   pin?: string
 }
 
-export type UploadResult =
-  | { success: true; data: PasteResponse }
-  | { success: false; error: string }
+export interface UploadResult {
+  success: boolean
+  data?: PasteResponse
+  error?: string
+}
