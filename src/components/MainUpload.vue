@@ -485,9 +485,7 @@ function goToSettings() {
 }
 .pb-field-full {
   grid-column: 1 / -1;
-  padding-top: 8px;
-  margin-top: 6px;
-  border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
+  padding-top: 10px;
 }
 .pb-toggle-wide {
   display: flex;
