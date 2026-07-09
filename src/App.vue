@@ -26,10 +26,10 @@ onMounted(() => {
   const { load } = useSettings()
   const settings: PbSettings = load()
   const presets = settings.quickUploadPresets ?? []
-  presets.forEach((preset, i) => {
-    if (!preset.label) return
+  presets.forEach((preset) => {
+    if (!preset.label || !preset.id) return
     window.ztools.setFeature({
-      code: `quick-upload-${i}`,
+      code: `quick-upload-${preset.id}`,
       explain: preset.label,
       mainHide: false,
       icon: 'logo.png',

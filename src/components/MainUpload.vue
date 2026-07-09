@@ -8,7 +8,7 @@ import ResultDisplay from './ResultDisplay.vue'
 import HistoryPanel from './HistoryPanel.vue'
 
 const { load } = useSettings()
-const { uploadPaste } = useUpload()
+const { uploadPaste, updatePaste } = useUpload()
 const historyMgmt = useHistory()
 
 // State
@@ -93,7 +93,6 @@ async function handleUpload() {
 
   if (isUpdateMode.value && updatePasteName.value && updatePastePassword.value) {
     // Update existing paste
-    const { updatePaste } = useUpload()
     const res = await updatePaste(updatePasteName.value, updatePastePassword.value, opts)
     if (res.success) {
       result.value = {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import QRCode from 'qrcode'
 
 const props = defineProps<{
@@ -19,18 +19,14 @@ const copied = ref(false)
 const qrDataUrl = ref('')
 const manageCopied = ref(false)
 
-const expirationText = computedExpiration()
-
-function computedExpiration() {
-  return () => {
-    if (!props.expirationSeconds) return ''
-    const s = props.expirationSeconds
-    if (s < 60) return `${s}s`
-    if (s < 3600) return `${Math.round(s / 60)}m`
-    if (s < 86400) return `${Math.round(s / 3600)}h`
-    return `${Math.round(s / 86400)}d`
-  }
-}
+const expirationText = computed(() => {
+  if (!props.expirationSeconds) return ''
+  const s = props.expirationSeconds
+  if (s < 60) return `${s}s`
+  if (s < 3600) return `${Math.round(s / 60)}m`
+  if (s < 86400) return `${Math.round(s / 3600)}h`
+  return `${Math.round(s / 86400)}d`
+})
 
 onMounted(async () => {
   if (props.url) {

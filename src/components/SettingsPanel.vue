@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import type { PbSettings, QuickUploadPreset } from '../types'
+import { makePresetId } from '../types'
 import { useSettings } from '../composables/useSettings'
 
 const { load, save, getAuthHeader, testConnection } = useSettings()
@@ -36,7 +37,7 @@ onMounted(() => {
 })
 
 function addPreset() {
-  presets.push({ label: '', expiration: '7d', language: '', private: false, pinAuto: false, encrypt: false })
+  presets.push({ id: makePresetId(), label: '', expiration: '7d', language: '', private: false, pinAuto: false, encrypt: false })
 }
 
 function removePreset(index: number) {

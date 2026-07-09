@@ -3,7 +3,11 @@ import { useSettings } from './useSettings'
 
 function buildFormData(opts: UploadOptions): FormData {
   const fd = new FormData()
-  fd.append('c', opts.content)
+  if (opts.content instanceof Blob || opts.content instanceof File) {
+    fd.append('c', opts.content, opts.filename || 'paste')
+  } else {
+    fd.append('c', opts.content)
+  }
   if (opts.expiration) fd.append('e', opts.expiration)
   if (opts.password) fd.append('s', opts.password)
   if (opts.name) fd.append('n', opts.name)
@@ -70,11 +74,14 @@ export function useUpload() {
   async function updatePaste(name: string, password: string, opts: UploadOptions): Promise<UploadResult> {
     const url = `${baseUrl()}/${name}:${encodeURIComponent(password)}`
     const fd = buildFormData(opts)
-    // Remove fields not allowed in update: name
     fd.delete('n')
 
+    const headers: Record<string, string> = {}
+    const auth = authHeader()
+    if (auth) headers['Authorization'] = auth
+
     try {
-      const res = await fetchWithTimeout(url, { method: 'PUT', body: fd })
+      const res = await fetchWithTimeout(url, { method: 'PUT', body: fd, headers })
       if (!res.ok) {
         const err = await parseError(res)
         return { success: false, error: `Update failed: ${err}` }
@@ -87,15 +94,20 @@ export function useUpload() {
     }
   }
 
-  async function deletePaste(name: string, password: string): Promise<UploadResult> {
+  async function deletePaste(name: string, password: string): Promise<{ success: true } | { success: false; error: string }> {
     const url = `${baseUrl()}/${name}:${encodeURIComponent(password)}`
+
+    const headers: Record<string, string> = {}
+    const auth = authHeader()
+    if (auth) headers['Authorization'] = auth
+
     try {
-      const res = await fetchWithTimeout(url, { method: 'DELETE' })
+      const res = await fetchWithTimeout(url, { method: 'DELETE', headers })
       if (!res.ok) {
         const err = await parseError(res)
         return { success: false, error: `Delete failed: ${err}` }
       }
-      return { success: true, data: null as any }
+      return { success: true }
     } catch (e: any) {
       const msg = e?.name === 'AbortError' ? 'Delete timed out' : `Network error: ${e?.message || e}`
       return { success: false, error: msg }

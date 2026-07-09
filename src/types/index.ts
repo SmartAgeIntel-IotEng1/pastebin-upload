@@ -14,6 +14,7 @@ export interface PasteResponse {
 }
 
 export interface QuickUploadPreset {
+  id: string
   label: string
   expiration: string
   language: string
@@ -22,10 +23,15 @@ export interface QuickUploadPreset {
   encrypt: boolean
 }
 
+let _presetIdCounter = 0
+export function makePresetId(): string {
+  return `p${Date.now().toString(36)}_${++_presetIdCounter}`
+}
+
 export const DEFAULT_PRESETS: QuickUploadPreset[] = [
-  { label: 'Upload (10 min)', expiration: '10m', language: '', private: false, pinAuto: false, encrypt: false },
-  { label: 'Upload (1 day)', expiration: '1d', language: '', private: false, pinAuto: false, encrypt: false },
-  { label: 'Upload (7 days)', expiration: '7d', language: '', private: false, pinAuto: false, encrypt: false },
+  { id: makePresetId(), label: 'Upload (10 min)', expiration: '10m', language: '', private: false, pinAuto: false, encrypt: false },
+  { id: makePresetId(), label: 'Upload (1 day)', expiration: '1d', language: '', private: false, pinAuto: false, encrypt: false },
+  { id: makePresetId(), label: 'Upload (7 days)', expiration: '7d', language: '', private: false, pinAuto: false, encrypt: false },
 ]
 
 export interface PbSettings {

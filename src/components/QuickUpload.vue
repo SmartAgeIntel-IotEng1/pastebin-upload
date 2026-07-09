@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
+import { ref, watch, nextTick, onUnmounted } from 'vue'
 import { useSettings } from '../composables/useSettings'
 import { useUpload } from '../composables/useUpload'
 import { useHistory } from '../composables/useHistory'
@@ -22,10 +22,9 @@ const presetLabel = ref('')
 let dismissTimer: ReturnType<typeof setTimeout> | null = null
 
 function getPresetForCode(code: string): QuickUploadPreset | null {
-  if (!code.startsWith('quick-upload-')) return null
-  const idx = parseInt(code.replace('quick-upload-', ''), 10)
+  const presetId = code.replace('quick-upload-', '')
   const settings = load()
-  return settings.quickUploadPresets[idx] || null
+  return settings.quickUploadPresets.find(p => p.id === presetId) || null
 }
 
 async function doUpload() {
@@ -124,6 +123,10 @@ function handleClose() {
   if (dismissTimer) clearTimeout(dismissTimer)
   window.ztools.outPlugin()
 }
+
+onUnmounted(() => {
+  if (dismissTimer) clearTimeout(dismissTimer)
+})
 
 // Trigger upload on mount when enterAction is already set
 watch(() => props.enterAction, (action) => {

@@ -1,9 +1,13 @@
-import type { PbSettings } from '../types'
-import { DEFAULT_SETTINGS } from '../types'
+import type { PbSettings, QuickUploadPreset } from '../types'
+import { DEFAULT_SETTINGS, makePresetId } from '../types'
 
 const STORAGE_KEY = 'pb-settings'
 
 export function useSettings() {
+  function migratePresets(presets: QuickUploadPreset[]): QuickUploadPreset[] {
+    return presets.map(p => ({ ...p, id: p.id || makePresetId() }))
+  }
+
   function load(): PbSettings {
     try {
       const raw = window.ztools.dbStorage.getItem(STORAGE_KEY)
@@ -13,7 +17,7 @@ export function useSettings() {
         ...DEFAULT_SETTINGS,
         ...parsed,
         basicAuth: parsed.basicAuth ?? null,
-        quickUploadPresets: parsed.quickUploadPresets ?? [...DEFAULT_SETTINGS.quickUploadPresets],
+        quickUploadPresets: migratePresets(parsed.quickUploadPresets ?? [...DEFAULT_SETTINGS.quickUploadPresets]),
       }
     } catch {
       return { ...DEFAULT_SETTINGS, quickUploadPresets: [...DEFAULT_SETTINGS.quickUploadPresets] }
