@@ -22,7 +22,7 @@ export function useHistory() {
       name,
       url: response.url,
       manageUrl: response.manageUrl,
-      password,
+      password: password || extractPassword(response.manageUrl) || '',
       pin: response.pin,
       expireAt: response.expireAt,
       createdAt: response.createdAt,
@@ -54,4 +54,15 @@ export function useHistory() {
 
 function extractName(url: string): string {
   return url.split('/').pop() || url
+}
+
+/** Extract password from manageUrl like https://shz.al/abc:secret */
+function extractPassword(manageUrl: string): string {
+  try {
+    const path = new URL(manageUrl).pathname.slice(1) // "abc:secret"
+    const colonIdx = path.indexOf(':')
+    return colonIdx > 0 ? path.slice(colonIdx + 1) : ''
+  } catch {
+    return ''
+  }
 }
