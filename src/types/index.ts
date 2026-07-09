@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS: PbSettings = {
   defaultExpiration: '7d',
   defaultNameType: 'short',
   defaultLanguage: '',
-  defaultPinAuto: false,
+  defaultPinAuto: true,
   defaultEncrypt: false,
   quickUploadPresets: [...DEFAULT_PRESETS],
 }
