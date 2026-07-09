@@ -194,6 +194,11 @@ function goToSettings() {
         <div class="pb-field">
           <label>Expires</label>
           <input v-model="expiration" type="text" placeholder="7d" />
+          <div class="pb-expiry-chips">
+            <button v-for="t in ['10m','30m','1h','6h','1d','7d','30d']" :key="t"
+              :class="['pb-chip', { active: expiration === t }]"
+              @click="expiration = t">{{ t }}</button>
+          </div>
         </div>
         <div class="pb-field">
           <label>Language</label>
@@ -430,6 +435,20 @@ function goToSettings() {
 }
 .pb-field input:disabled {
   opacity: 0.4;
+}
+
+/* ── Expiry preset chips ── */
+.pb-expiry-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.pb-expiry-chips .pb-chip {
+  flex: none;
+  padding: 3px 8px;
+  font-size: 10px;
+  min-width: 32px;
 }
 
 /* ── Chip group (URL type selector) ── */
