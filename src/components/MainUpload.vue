@@ -618,9 +618,8 @@ function goToSettings() {
 /* ── Result card ── */
 .pb-result-card {
   margin: 0 12px 10px;
-  border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--success) 5%, var(--bg-primary));
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
 }
 
 /* ── History ── */

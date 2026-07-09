@@ -68,7 +68,12 @@ function handleClose() {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
         Uploaded
       </div>
-      <span v-if="pin" class="rd-pin-badge">PIN {{ pin }}</span>
+    </div>
+
+    <!-- PIN (big, when present) -->
+    <div v-if="pin" class="rd-pin-row">
+      <span class="rd-pin-label">PIN</span>
+      <span class="rd-pin-value">{{ pin }}</span>
     </div>
 
     <!-- URL -->
@@ -145,17 +150,29 @@ function handleClose() {
   gap: 5px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--success);
 }
-.rd-pin-badge {
+.rd-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+}
+.rd-pin-label {
   font-size: 11px;
   font-weight: 500;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.rd-pin-value {
+  font-size: 24px;
+  font-weight: 700;
   font-family: var(--font-mono);
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-  letter-spacing: 0.3px;
+  color: var(--text-primary);
+  letter-spacing: 4px;
 }
 
 /* ── URL row ── */
@@ -185,6 +202,7 @@ function handleClose() {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 13px;
+  line-height: 1.5;
   font-family: var(--font-mono);
   color: var(--text-primary);
 }
@@ -242,9 +260,9 @@ function handleClose() {
   flex-shrink: 0;
 }
 .rd-qr img {
-  width: 64px;
-  height: 64px;
-  border-radius: 6px;
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
   border: 1px solid var(--border-color);
   display: block;
 }
