@@ -36,6 +36,14 @@ function confirmAndDelete() {
   const entry = confirmDelete.value
   if (!entry) return
   confirmDelete.value = null
+
+  // If already expired, remove locally without server call
+  if (isExpired(entry.expireAt)) {
+    remove(entry.name, entry.manageUrl)
+    loadHistory()
+    return
+  }
+
   deleting.value = entry.name
   deletePaste(entry.name, entry.password).then(result => {
     if (result.success) {
@@ -79,6 +87,14 @@ function formatSize(bytes: number): string {
 function isExpired(expireAt: string): boolean {
   return new Date(expireAt).getTime() < Date.now()
 }
+
+function formatExpireIn(expireAt: string): string {
+  const ms = new Date(expireAt).getTime() - Date.now()
+  if (ms <= 0) return 'expired'
+  if (ms < 3600000) return `expire in ${Math.round(ms / 60000)}m`
+  if (ms < 86400000) return `expire in ${Math.round(ms / 3600000)}h`
+  return `expire in ${Math.round(ms / 86400000)}d`
+}
 </script>
 
 <template>
@@ -99,6 +115,7 @@ function isExpired(expireAt: string): boolean {
             {{ formatTime(entry.createdAt) }} · {{ formatSize(entry.sizeBytes) }}
           </span>
           <span v-if="isExpired(entry.expireAt)" class="tag tag-expired">expired</span>
+          <span v-else class="tag tag-expire-in">{{ formatExpireIn(entry.expireAt) }}</span>
         </div>
         <div class="item-actions">
           <button class="hb" title="Copy URL" @click="copyUrl(entry.url)">
@@ -190,6 +207,13 @@ function isExpired(expireAt: string): boolean {
   padding: 1px 4px;
   background: #dc262620;
   color: #dc2626;
+  border-radius: 3px;
+}
+.tag-expire-in {
+  font-size: 10px;
+  padding: 1px 5px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
   border-radius: 3px;
 }
 .item-actions {
