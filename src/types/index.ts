@@ -28,6 +28,9 @@ export function makePresetId(): string {
   return `p${Date.now().toString(36)}_${++_presetIdCounter}`
 }
 
+/** Number of fixed quick-upload feature slots */
+export const MAX_PRESET_SLOTS = 10
+
 export const DEFAULT_PRESETS: QuickUploadPreset[] = [
   { id: makePresetId(), label: 'Upload (10 min)', expiration: '10m', language: '', private: false, pinAuto: false, encrypt: false },
   { id: makePresetId(), label: 'Upload (1 day)', expiration: '1d', language: '', private: false, pinAuto: false, encrypt: false },

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import type { PbSettings } from './types'
 import { useSettings } from './composables/useSettings'
 import SettingsPanel from './components/SettingsPanel.vue'
 import MainUpload from './components/MainUpload.vue'
@@ -22,22 +21,9 @@ onMounted(() => {
     route.value = ''
   })
 
-  // Register dynamic features for quick-upload presets
-  const { load } = useSettings()
-  const settings: PbSettings = load()
-  const presets = settings.quickUploadPresets ?? []
-  presets.forEach((preset) => {
-    if (!preset.label || !preset.id) return
-    window.ztools.setFeature({
-      code: `quick-upload-${preset.id}`,
-      explain: preset.label,
-      mainHide: false,
-      icon: 'logo.png',
-      cmds: [
-        { type: 'over', label: preset.label },
-      ],
-    })
-  })
+  // Register fixed feature slots for quick-upload presets
+  const { syncFeatures } = useSettings()
+  syncFeatures()
 })
 </script>
 

@@ -1,5 +1,5 @@
 import type { PbSettings, QuickUploadPreset } from '../types'
-import { DEFAULT_SETTINGS, makePresetId } from '../types'
+import { DEFAULT_SETTINGS, makePresetId, MAX_PRESET_SLOTS } from '../types'
 
 const STORAGE_KEY = 'pb-settings'
 
@@ -53,5 +53,30 @@ export function useSettings() {
     return settings.quickUploadPresets ?? []
   }
 
-  return { load, save, getAuthHeader, testConnection, getPresets }
+  /** Register fixed feature slots for quick-upload presets */
+  function syncFeatures(settings?: PbSettings): void {
+    const s = settings || load()
+    for (let i = 0; i < MAX_PRESET_SLOTS; i++) {
+      const preset = s.quickUploadPresets[i]
+      if (preset?.label) {
+        window.ztools.setFeature({
+          code: `quick-upload-${i}`,
+          explain: preset.label,
+          mainHide: false,
+          icon: 'logo.png',
+          cmds: [{ type: 'over', label: preset.label }],
+        })
+      } else {
+        window.ztools.setFeature({
+          code: `quick-upload-${i}`,
+          explain: '(empty)',
+          mainHide: true,
+          icon: 'logo.png',
+          cmds: [],
+        })
+      }
+    }
+  }
+
+  return { load, save, getAuthHeader, testConnection, getPresets, syncFeatures }
 }

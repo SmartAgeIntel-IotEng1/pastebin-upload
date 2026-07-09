@@ -22,9 +22,11 @@ const presetLabel = ref('')
 let dismissTimer: ReturnType<typeof setTimeout> | null = null
 
 function getPresetForCode(code: string): QuickUploadPreset | null {
-  const presetId = code.replace('quick-upload-', '')
+  const match = code.match(/^quick-upload-(\d+)$/)
+  if (!match) return null
+  const idx = parseInt(match[1], 10)
   const settings = load()
-  return settings.quickUploadPresets.find(p => p.id === presetId) || null
+  return settings.quickUploadPresets[idx] || null
 }
 
 async function doUpload() {

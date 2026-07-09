@@ -4,7 +4,7 @@ import type { PbSettings, QuickUploadPreset } from '../types'
 import { makePresetId } from '../types'
 import { useSettings } from '../composables/useSettings'
 
-const { load, save, getAuthHeader, testConnection } = useSettings()
+const { load, save, getAuthHeader, testConnection, syncFeatures } = useSettings()
 
 const form = reactive<PbSettings>({
   baseUrl: 'https://shz.al',
@@ -57,6 +57,7 @@ async function handleSave() {
     quickUploadPresets: presets.filter(p => p.label && p.expiration),
   }
   save(settings)
+  syncFeatures(settings)
   saved.value = true
   saving.value = false
   setTimeout(() => { saved.value = false }, 2000)
