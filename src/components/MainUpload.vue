@@ -222,12 +222,14 @@ function goToSettings() {
             <label class="pb-toggle"><input v-model="pinAuto" type="checkbox" /> auto</label>
           </div>
         </div>
+        <div class="pb-field pb-field-full">
+          <label class="pb-toggle pb-toggle-wide">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            <input v-model="encrypt" type="checkbox" />
+            <span>AES-GCM encryption</span>
+          </label>
+        </div>
       </div>
-      <label class="pb-toggle pb-toggle-wide">
-        <input v-model="encrypt" type="checkbox" />
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-        AES-GCM encryption
-      </label>
     </section>
 
     <!-- Upload button -->
@@ -482,13 +484,16 @@ function goToSettings() {
   width: auto;
   accent-color: var(--accent);
 }
+.pb-field-full {
+  grid-column: 1 / -1;
+}
 .pb-toggle-wide {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px 4px;
   font-size: 12px;
   color: var(--text-muted);
+  cursor: pointer;
 }
 .pb-toggle-wide:hover {
   color: var(--text-secondary);
