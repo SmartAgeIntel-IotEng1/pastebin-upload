@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref } from 'vue'
 import { useSettings } from '../composables/useSettings'
 import { useUpload } from '../composables/useUpload'
 import { useHistory } from '../composables/useHistory'
-import type { UploadOptions, UploadResult, HistoryEntry } from '../types'
+import type { UploadOptions, HistoryEntry } from '../types'
 import ResultDisplay from './ResultDisplay.vue'
 import HistoryPanel from './HistoryPanel.vue'
 
@@ -11,7 +11,6 @@ const { load } = useSettings()
 const { uploadPaste, updatePaste } = useUpload()
 const historyMgmt = useHistory()
 
-// State
 const content = ref('')
 const expiration = ref('7d')
 const language = ref('')
@@ -28,13 +27,10 @@ const isUpdateMode = ref(false)
 const updatePasteName = ref('')
 const updatePastePassword = ref('')
 
-// File
 const fileName = ref('')
 const fileData = ref<string | Blob>('')
 
-function handleFileDrop(e: DragEvent) {
-  const file = e.dataTransfer?.files?.[0]
-  if (!file) return
+function readFileAsText(file: File) {
   fileName.value = file.name
   const reader = new FileReader()
   reader.onload = () => {
@@ -42,6 +38,17 @@ function handleFileDrop(e: DragEvent) {
     content.value = `[File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`
   }
   reader.readAsText(file)
+}
+
+function handleFileDrop(e: DragEvent) {
+  const file = e.dataTransfer?.files?.[0]
+  if (file) readFileAsText(file)
+}
+
+function onFileSelected(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file) readFileAsText(file)
 }
 
 function clearForm() {
@@ -71,8 +78,6 @@ async function handleUpload() {
   result.value = null
 
   const settings = load()
-
-  // Build upload options
   const opts: UploadOptions = {
     content: fileData.value || content.value,
     filename: fileName.value || undefined,
@@ -83,44 +88,36 @@ async function handleUpload() {
     pin: pinAuto.value ? 'auto' : pin.value || undefined,
   }
 
-  if (nameType.value === 'short') {
-    opts.private = false
-  } else if (nameType.value === 'long') {
-    opts.private = true
-  } else if (nameType.value === 'custom' && customName.value) {
-    opts.name = customName.value
-  }
+  if (nameType.value === 'long') opts.private = true
+  else if (nameType.value === 'custom' && customName.value) opts.name = customName.value
 
   if (isUpdateMode.value && updatePasteName.value && updatePastePassword.value) {
-    // Update existing paste
     const res = await updatePaste(updatePasteName.value, updatePastePassword.value, opts)
     if (res.success) {
       result.value = {
-        url: res.data.url,
-        manageUrl: res.data.manageUrl,
-        pin: res.data.pin,
-        expirationSeconds: res.data.expirationSeconds,
-        filename: res.data.filename,
-        language: res.data.highlightLanguage,
+        url: res.data!.url,
+        manageUrl: res.data!.manageUrl,
+        pin: res.data!.pin,
+        expirationSeconds: res.data!.expirationSeconds,
+        filename: res.data!.filename,
+        language: res.data!.highlightLanguage,
       }
     } else {
-      error.value = res.error || 'Upload failed'
+      error.value = res.error || 'Update failed'
     }
   } else {
-    // Create new paste
     const res = await uploadPaste(opts)
     if (res.success) {
       result.value = {
-        url: res.data.url,
-        manageUrl: res.data.manageUrl,
-        pin: res.data.pin,
-        expirationSeconds: res.data.expirationSeconds,
-        filename: res.data.filename,
-        language: res.data.highlightLanguage,
+        url: res.data!.url,
+        manageUrl: res.data!.manageUrl,
+        pin: res.data!.pin,
+        expirationSeconds: res.data!.expirationSeconds,
+        filename: res.data!.filename,
+        language: res.data!.highlightLanguage,
       }
-      // Add to history
-      historyMgmt.add(res.data, password.value || '')
-      window.ztools.copyText(res.data.url)
+      historyMgmt.add(res.data!, password.value || '')
+      window.ztools.copyText(res.data!.url)
     } else {
       error.value = res.error || 'Upload failed'
     }
@@ -133,136 +130,122 @@ function handleUpdateFromHistory(entry: HistoryEntry) {
   isUpdateMode.value = true
   updatePasteName.value = entry.name
   updatePastePassword.value = entry.password
-  content.value = `[Updating paste "${entry.name}" - paste new content below]`
+  content.value = `[Updating "${entry.name}" — paste new content below]`
   error.value = ''
   result.value = null
 }
 
 function goToSettings() {
   window.ztools.outPlugin()
-  // User can type pb-settings
-}
-
-function onFileSelected(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  fileName.value = file.name
-  const reader = new FileReader()
-  reader.onload = () => {
-    fileData.value = reader.result as string || ''
-    content.value = `[File: ${file.name} (${(file.size / 1024).toFixed(1)} KB)]`
-  }
-  reader.readAsText(file)
-}
-
-function clearResult() {
-  result.value = null
 }
 </script>
 
 <template>
-  <div class="main-upload">
-    <div class="panel-header">
-      <h2>{{ isUpdateMode ? `Update "${updatePasteName}"` : 'Pastebin Upload' }}</h2>
-      <button class="btn btn-ghost btn-sm" @click="goToSettings" title="Settings">⚙</button>
-    </div>
+  <div class="pb-page">
 
-    <div v-if="isUpdateMode" class="update-banner">
-      Updating: <strong>{{ updatePasteName }}</strong>
-      <button class="btn btn-sm btn-ghost" @click="isUpdateMode = false">Cancel</button>
-    </div>
+    <!-- Top bar: minimal -->
+    <header class="pb-topbar">
+      <span class="pb-topbar-title">
+        <span class="pb-logo">{ }</span>
+        <span v-if="isUpdateMode" class="pb-mode-badge">updating</span>
+      </span>
+      <div class="pb-topbar-actions">
+        <button v-if="isUpdateMode" class="pb-btn pb-btn-ghost" @click="isUpdateMode = false">Cancel</button>
+        <button class="pb-btn pb-btn-ghost pb-btn-icon" @click="goToSettings" title="Settings">⚙</button>
+      </div>
+    </header>
 
-    <!-- Content input -->
-    <div class="section">
+    <!-- Content editor -->
+    <section class="pb-editor">
+      <div class="pb-editor-header">
+        <span class="pb-editor-label">content</span>
+        <span v-if="fileName" class="pb-file-tag">{{ fileName }}</span>
+        <label class="pb-file-btn" title="Browse file">
+          <input type="file" @change="onFileSelected" hidden />
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Attach</span>
+        </label>
+        <button v-if="fileName" class="pb-btn pb-btn-icon-sm" @click="fileName = ''; fileData = ''" title="Remove file">✕</button>
+      </div>
       <div
-        class="content-area"
+        class="pb-editor-area"
+        :class="{ 'is-dragover': false }"
         @dragover.prevent
         @drop.prevent="handleFileDrop"
       >
         <textarea
           v-model="content"
-          placeholder="Paste your content here, or drop a file..."
-          rows="8"
+          placeholder="Paste code, log output, config files…"
+          rows="9"
         ></textarea>
-        <div v-if="fileName" class="file-info">
-          📎 {{ fileName }}
-          <button class="btn btn-sm btn-ghost" @click="fileName = ''; fileData = ''">✕</button>
-        </div>
       </div>
-      <label class="file-picker">
-        <input type="file" @change="onFileSelected" hidden />
-        <span class="btn btn-secondary btn-sm">📁 Browse file</span>
-      </label>
-    </div>
+    </section>
 
-    <!-- Options -->
-    <div class="section options-section">
-      <h3 class="section-title">Options</h3>
-
-      <div class="option-row">
-        <div class="option-field">
-          <label>Expiration</label>
-          <input v-model="expiration" type="text" placeholder="7d" class="input-sm" />
+    <!-- Options panel -->
+    <section class="pb-options">
+      <div class="pb-options-grid">
+        <div class="pb-field">
+          <label>Expires</label>
+          <input v-model="expiration" type="text" placeholder="7d" />
         </div>
-        <div class="option-field">
+        <div class="pb-field">
           <label>Language</label>
-          <input v-model="language" type="text" placeholder="auto" class="input-sm" />
+          <input v-model="language" type="text" placeholder="auto" />
         </div>
-      </div>
-
-      <div class="option-row">
-        <div class="option-field">
+        <div class="pb-field">
           <label>URL</label>
-          <div class="radio-group">
-            <label class="radio-label"><input v-model="nameType" type="radio" value="short" /> Short</label>
-            <label class="radio-label"><input v-model="nameType" type="radio" value="long" /> Long</label>
-            <label class="radio-label"><input v-model="nameType" type="radio" value="custom" /> Custom</label>
+          <div class="pb-chip-group">
+            <button :class="['pb-chip', { active: nameType === 'short' }]" @click="nameType = 'short'">Short</button>
+            <button :class="['pb-chip', { active: nameType === 'long' }]" @click="nameType = 'long'">Long</button>
+            <button :class="['pb-chip', { active: nameType === 'custom' }]" @click="nameType = 'custom'">Custom</button>
           </div>
         </div>
-      </div>
-
-      <div v-if="nameType === 'custom'" class="option-row">
-        <div class="option-field">
-          <label>Custom name</label>
-          <input v-model="customName" type="text" placeholder="my-paste-name" class="input-sm" />
+        <div v-if="nameType === 'custom'" class="pb-field">
+          <label>Name</label>
+          <input v-model="customName" type="text" placeholder="my-paste" />
         </div>
-      </div>
-
-      <div class="option-row">
-        <div class="option-field">
+        <div class="pb-field">
           <label>Password</label>
-          <input v-model="password" type="text" placeholder="(auto-generated if empty)" class="input-sm" />
+          <input v-model="password" type="text" placeholder="auto" />
         </div>
-        <div class="option-field">
+        <div class="pb-field">
           <label>PIN</label>
-          <div class="pin-group">
-            <input v-model="pin" type="text" placeholder="1234" class="input-sm" :disabled="pinAuto" />
-            <label class="toggle-sm"><input v-model="pinAuto" type="checkbox" /> auto</label>
+          <div class="pb-inline-group">
+            <input v-model="pin" type="text" placeholder="1234" :disabled="pinAuto" />
+            <label class="pb-toggle"><input v-model="pinAuto" type="checkbox" /> auto</label>
           </div>
         </div>
       </div>
+      <label class="pb-toggle pb-toggle-wide">
+        <input v-model="encrypt" type="checkbox" />
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        AES-GCM encryption
+      </label>
+    </section>
 
-      <div class="option-row">
-        <label class="toggle-sm"><input v-model="encrypt" type="checkbox" /> Client-side encrypt (AES-GCM)</label>
-      </div>
-    </div>
-
-    <!-- Actions -->
-    <div class="section actions">
-      <button class="btn btn-primary" :disabled="!content || uploading" @click="handleUpload">
-        {{ uploading ? 'Uploading...' : isUpdateMode ? 'Update Paste' : 'Upload' }}
+    <!-- Upload button -->
+    <div class="pb-action-row">
+      <button
+        class="pb-btn pb-btn-upload"
+        :class="{ loading: uploading, success: result && !error }"
+        :disabled="!content || uploading"
+        @click="handleUpload"
+      >
+        <span v-if="uploading" class="pb-spinner"></span>
+        <span v-else-if="result && !error">✓</span>
+        <span v-else>→</span>
+        <span>{{ uploading ? 'Uploading…' : isUpdateMode ? 'Update' : 'Upload' }}</span>
       </button>
-      <button class="btn btn-secondary btn-sm" @click="clearForm">Clear</button>
     </div>
 
     <!-- Error -->
-    <div v-if="error" class="error-banner">
+    <div v-if="error && !uploading" class="pb-error">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
       {{ error }}
     </div>
 
     <!-- Result -->
-    <div v-if="result" class="section">
+    <div v-if="result && !uploading" class="pb-result-card">
       <ResultDisplay
         :url="result.url"
         :manage-url="result.manageUrl"
@@ -270,165 +253,347 @@ function clearResult() {
         :expiration-seconds="result.expirationSeconds"
         :filename="result.filename"
         :language="result.language"
-        @close="clearResult"
+        @close="result = null"
       />
     </div>
 
     <!-- History -->
-    <div class="section">
+    <section class="pb-history">
       <HistoryPanel @paste-for-update="handleUpdateFromHistory" />
-    </div>
+    </section>
+
   </div>
 </template>
 
 <style scoped>
-.main-upload {
-  padding: 12px 16px;
-  max-width: 600px;
+/* ── Layout ── */
+.pb-page {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
-.panel-header {
+
+/* ── Top bar ── */
+.pb-topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
 }
-.panel-header h2 {
-  margin: 0;
-  font-size: 16px;
+.pb-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.section {
-  margin-bottom: 14px;
+.pb-logo {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--accent);
+  letter-spacing: -0.5px;
 }
-.section-title {
-  font-size: 12px;
-  color: var(--text-secondary);
+.pb-mode-badge {
+  font-size: 10px;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin: 0 0 8px;
+  letter-spacing: 0.8px;
+  background: var(--warning);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-weight: 600;
 }
-.content-area textarea {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-family: monospace;
-  resize: vertical;
-  box-sizing: border-box;
-}
-.content-area textarea:focus {
-  border-color: var(--accent);
-  outline: none;
-}
-.file-info {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 4px;
-}
-.file-picker {
-  display: inline-block;
-  margin-top: 6px;
-}
-.options-section {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-.option-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-.option-row:last-child {
-  margin-bottom: 0;
-}
-.option-field {
-  flex: 1;
-}
-.option-field label {
-  display: block;
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-bottom: 2px;
-}
-.input-sm {
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 4px;
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-family: monospace;
-  box-sizing: border-box;
-}
-.input-sm:focus {
-  border-color: var(--accent);
-  outline: none;
-}
-.radio-group {
-  display: flex;
-  gap: 10px;
-}
-.radio-label {
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  cursor: pointer;
-}
-.pin-group {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.pin-group .input-sm {
-  flex: 1;
-}
-.toggle-sm {
+.pb-topbar-actions {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+/* ── Content editor ── */
+.pb-editor {
+  padding: 0 12px;
+  margin: 12px 0 10px;
+  flex-shrink: 0;
+}
+.pb-editor-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px 6px;
+}
+.pb-editor-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.pb-file-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+.pb-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+.pb-file-btn:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+.pb-editor-area textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  resize: vertical;
+  min-height: 140px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pb-editor-area textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+  outline: none;
+}
+.pb-editor-area.is-dragover textarea {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
+/* ── Options panel ── */
+.pb-options {
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+.pb-options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.pb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pb-field label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.pb-field input,
+.pb-field select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-primary);
   font-size: 12px;
+  font-family: var(--font-mono);
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+}
+.pb-field input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.pb-field input:disabled {
+  opacity: 0.4;
+}
+
+/* ── Chip group (URL type selector) ── */
+.pb-chip-group {
+  display: flex;
+  gap: 4px;
+}
+.pb-chip {
+  flex: 1;
+  font-size: 11px;
+  padding: 5px 0;
+  border: 1px solid var(--border-color);
+  border-radius: 5px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  text-align: center;
+  transition: all 0.15s;
+}
+.pb-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.pb-chip:not(.active):hover {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
+}
+
+/* ── Inline group (PIN + auto) ── */
+.pb-inline-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pb-inline-group input {
+  flex: 1;
+  min-width: 0;
+}
+.pb-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
 }
-.actions {
+.pb-toggle input[type="checkbox"] {
+  width: auto;
+  accent-color: var(--accent);
+}
+.pb-toggle-wide {
   display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.pb-toggle-wide:hover {
+  color: var(--text-secondary);
+}
+
+/* ── Upload button ── */
+.pb-action-row {
+  padding: 0 12px;
+  margin: 10px 0;
+}
+.pb-btn-upload {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-  align-items: center;
+  padding: 10px 0;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--accent);
+  color: #fff;
 }
-.update-banner {
-  background: #f59e0b20;
-  border: 1px solid #f59e0b;
-  border-radius: 6px;
-  padding: 6px 10px;
+.pb-btn-upload:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.pb-btn-upload:not(:disabled):hover {
+  background: var(--accent-hover);
+}
+.pb-btn-upload:not(:disabled):active {
+  transform: scale(0.98);
+}
+.pb-btn-upload.loading {
+  background: var(--accent);
+  opacity: 0.8;
+}
+.pb-btn-upload.success {
+  background: var(--success);
+}
+.pb-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: pb-spin 0.6s linear infinite;
+}
+@keyframes pb-spin { to { transform: rotate(360deg); } }
+
+/* ── Topbar buttons ── */
+.pb-btn {
   font-size: 12px;
-  margin-bottom: 12px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+.pb-btn-ghost {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+}
+.pb-btn-ghost:hover {
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+}
+.pb-btn-icon {
+  font-size: 16px;
+  padding: 4px 8px;
+  line-height: 1;
+}
+.pb-btn-icon-sm {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1;
+}
+.pb-btn-icon-sm:hover { color: var(--danger); }
+
+/* ── Error ── */
+.pb-error {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-}
-.error-banner {
-  background: #dc262620;
-  border: 1px solid #dc2626;
-  border-radius: 6px;
+  gap: 6px;
   padding: 8px 12px;
+  margin: 0 12px 10px;
   font-size: 12px;
-  color: #dc2626;
-  margin-bottom: 12px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+  border-radius: 6px;
 }
-/* Button overrides */
-button.btn { font-size: 13px; padding: 7px 14px; border-radius: 6px; cursor: pointer; }
-button.btn-sm { font-size: 12px; padding: 4px 8px; }
-.btn-primary { background: var(--accent); color: #fff; border: none; }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-secondary { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color); }
-.btn-ghost { background: transparent; border: none; color: var(--text-secondary); }
+
+/* ── Result card ── */
+.pb-result-card {
+  margin: 0 12px 10px;
+  border: 1px solid color-mix(in srgb, var(--success) 30%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--success) 5%, var(--bg-primary));
+}
+
+/* ── History ── */
+.pb-history {
+  border-top: 1px solid var(--border-color);
+  padding: 8px 12px 0;
+}
 </style>
