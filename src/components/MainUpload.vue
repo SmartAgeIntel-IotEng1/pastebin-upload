@@ -485,14 +485,18 @@ function goToSettings() {
 }
 .pb-field-full {
   grid-column: 1 / -1;
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
 }
 .pb-toggle-wide {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 12px;
   color: var(--text-muted);
   cursor: pointer;
+  padding: 2px 0;
 }
 .pb-toggle-wide:hover {
   color: var(--text-secondary);
